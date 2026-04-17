@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Metal Hinge Gate</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+</style>
+</head>
+<body>
+
+<!-- 🔊 SOUND -->
+<audio id="openSound" src="https://actions.google.com/sounds/v1/doors/wood_door_open.ogg"></audio>
+<audio id="closeSound" src="https://actions.google.com/sounds/v1/doors/wood_door_close.ogg"></audio>
+<audio id="creakSound" src="https://actions.google.com/sounds/v1/creatures/creaky_wooden_door.ogg"></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script>
+const scene = new THREE.Scene();
+
+// CAMERA
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.z = 6;
+
+// RENDERER
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// LIGHT
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(3,5,5);
+scene.add(light);
+
+// 🔊 SOUND
+const openSound = document.getElementById("openSound");
+const closeSound = document.getElementById("closeSound");
+const creakSound = document.getElementById("creakSound");
+
+let audioUnlocked = false;
+
+// unlock audio
+document.addEventListener("click", () => {
+  if (!audioUnlocked) {
+    creakSound.play().then(() => {
+      creakSound.pause();
+      creakSound.currentTime = 0;
+    }).catch(()=>{});
+    audioUnlocked = true;
+  }
+});
+
+// TEXTURE (WOOD)
+const loader = new THREE.TextureLoader();
+const woodTexture = loader.load("https://threejs.org/examples/textures/hardwood2_diffuse.jpg");
+
+// METAL MATERIAL (HINGE)
+const metalMaterial = new THREE.MeshStandardMaterial({
+  color: 0x777777,
+  metalness: 1,
+  roughness: 0.3
+});
+
+// WOOD MATERIAL
+const woodMaterial = new THREE.MeshStandardMaterial({
+  map: woodTexture,
+  roughness: 1
+});
+
+// SIZE
+const scale = 1.5;
+const gateWidth = 3;
+const gateHeight = 5;
+
+// DOOR
+const geometry = new THREE.BoxGeometry(
+  gateWidth * scale,
+  gateHeight * scale,
+  0.3
+);
+
+/* LEFT GROUP (HINGE POINT) */
+const leftGroup = new THREE.Group();
+scene.add(leftGroup);
+
+// door
+const leftDoor = new THREE.Mesh(geometry, woodMaterial);
+leftDoor.position.x = (gateWidth / 2) * scale;
+leftGroup.add(leftDoor);
+
+// 🔩 hinge visual
+const hinge1 = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.05, 0.05, 0.6, 16),
+  metalMaterial
+);
+hinge1.position.set(0, 1, 0.15);
+leftGroup.add(hinge1);
+
+const hinge2 = hinge1.clone();
+hinge2.position.y = -1;
+leftGroup.add(hinge2);
+
+leftGroup.position.x = -(gateWidth) * scale;
+
+/* RIGHT GROUP */
+const rightGroup = new THREE.Group();
+scene.add(rightGroup);
+
+const rightDoor = new THREE.Mesh(geometry, woodMaterial);
+rightDoor.position.x = -(gateWidth / 2) * scale;
+rightGroup.add(rightDoor);
+
+// hinges
+const hinge3 = hinge1.clone();
+hinge3.position.x = 0;
+rightGroup.add(hinge3);
+
+rightGroup.position.x = (gateWidth) * scale;
+
+let isOpen = false;
+
+// SPACE
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") {
+    isOpen = !isOpen;
+
+    if (!audioUnlocked) return;
+
+    // sound logic
+    if (isOpen) {
+      creakSound.currentTime = 0;
+      creakSound.play();
+      setTimeout(() => {
+        openSound.currentTime = 0;
+        openSound.play();
+      }, 200);
+    } else {
+      creakSound.currentTime = 0;
+      creakSound.play();
+      setTimeout(() => {
+        closeSound.currentTime = 0;
+        closeSound.play();
+      }, 200);
+    }
+  }
+});
+
+// ANIMATE
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (isOpen) {
+    leftGroup.rotation.y += (-Math.PI/2 - leftGroup.rotation.y) * 0.08;
+    rightGroup.rotation.y += (Math.PI/2 - rightGroup.rotation.y) * 0.08;
+  } else {
+    leftGroup.rotation.y += (0 - leftGroup.rotation.y) * 0.08;
+    rightGroup.rotation.y += (0 - rightGroup.rotation.y) * 0.08;
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// RESIZE
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
